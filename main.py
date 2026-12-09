@@ -1,11 +1,15 @@
 import json
 import os
+import logging
+import httpx2
 from types import SimpleNamespace
 
+from certifi import contents
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from pydantic import ValidationError
+from google.genai import errors
 
 from schemas import Invoice
 
@@ -38,8 +42,19 @@ print("Total tokens:", fake_response.usage_metadata.total_token_count)
 
 print("Finish reason:", fake_response.candidates[0].finish_reason)
 
+logging.basicConfig(
+    level=logging.ERROR,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+)
+
 # Initialize Gemini client
-client = genai.Client(api_key=api_key)
+client = genai.Client(
+    api_key=api_key,
+    http_options=types.HttpOptions(
+        timeout=30000,
+        retry_options=types.HttpRetryOptions(attempts=1),
+    ),
+)
 
 
 # Create a function to send prompts to Gemini
@@ -130,17 +145,42 @@ def ask(
         )
     )
 
-    response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=contents,
-        config=types.GenerateContentConfig(
-            system_instruction=system if system else None,
-            temperature=temperature,
-            max_output_tokens=250,
-        ),
-    )
+    try:
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=contents,
+            config=types.GenerateContentConfig(
+                system_instruction=system if system else None,
+                temperature=temperature,
+                max_output_tokens=250,
+            ),
+        )
 
-    return response
+        return response
+
+    except errors.ClientError as error:
+        logging.error("Gemini client error: %s", error)
+        raise
+
+    except errors.ServerError as error:
+        logging.error("Gemini server error: %s", error)
+        raise
+
+    except httpx2.TimeoutException as error:
+        logging.error("Gemini request timed out: %s", error)
+        raise
+
+    except httpx2.ConnectError as error:
+        logging.error("Gemini connection failed: %s", error)
+        raise
+
+    except errors.APIError as error:
+        logging.error("Gemini API error: %s", error)
+        raise
+
+    except Exception as error:
+        logging.error("Unexpected error: %s", logging.error)
+        raise
 
 
 examples = [
@@ -434,3 +474,22 @@ try:
 
 except ExtractionError as error:
     print(f"\nExtraction failed: {error}")
+
+
+# Test authentication error
+test_client = genai.Client(
+    api_key="INVALID_API_KEY",
+    http_options=types.HttpOptions(
+        timeout=10000,
+        retry_options=types.HttpRetryOptions(attempts=1),
+    ),
+)
+
+try:
+    test_client.models.generate_content(
+        model="gemini-3.5-flash-lite",
+        contents="Hello",
+    )
+except errors.ClientError as error:
+    print("Error class:", type(error).__name__)
+    print("Error message:", error)
