@@ -1,0 +1,11 @@
+INVOICE
+
+Vendor: OpenAI LLC
+Invoice Number: INV-001
+Date: 2026-12-01
+
+Items:
+1. Laptop | Quantity: 2 | Price: 1200.50
+2. Mouse | Quantity: 3 | Price: 25.00
+
+Total: 2476.00

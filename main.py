@@ -1,10 +1,12 @@
 import os
+import json
 
 from types import SimpleNamespace
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from google.genai.errors import APIError
+from schemas import Invoice
 
 # Load environment variables
 load_dotenv()
@@ -40,6 +42,16 @@ client = genai.Client(api_key=api_key)
 
 
 # Create a function to send prompts to Gemini
+
+
+def clean_json(text: str) -> str:
+    start = text.find("{")
+    end = text.rfind("}")
+
+    if start == -1 or end == -1:
+        raise ValueError("No JSON object found.")
+
+    return text[start : end + 1]
 
 
 def ask(
@@ -97,176 +109,242 @@ examples = [
     },
 ]
 
-invoice = """
-INVOICE
+# invoice = """
+# INVOICE
 
-Seller: OpenAI LLC
-Buyer: Test Company
-Invoice Number: INV-003
-Date: 2026-12-09
-Total: $300
+# Seller: OpenAI LLC
+# Buyer: Test Company
+# Invoice Number: INV-003
+# Date: 2026-12-09
+# Total: $300
+# """
+
+# few_shot_prompt = f"""
+# Extract only the seller name from this invoice:
+
+# {invoice}
+
+# Return only the seller name.
+# """
+
+# try:
+#     response = ask(
+#         prompt=few_shot_prompt,
+#         system="You are an invoice data extraction assistant.",
+#         examples=examples,
+#     )
+
+#     print("\n--- FEW-SHOT RESULT ---")
+#     print(response.text)
+
+# except APIError as error:
+#     print("API Error:", error)
+
+
+# zero_shot_prompt = f"""
+# Extract only the seller name from this invoice:
+
+# {invoice}
+
+# Return only the seller name.
+# """
+
+# try:
+#     response = ask(
+#         prompt=zero_shot_prompt,
+#         system="You are an invoice data extraction assistant.",
+#     )
+
+#     print("\n--- ZERO-SHOT WITH UPDATED FUNCTION ---")
+#     print(response.text)
+
+# except APIError as error:
+#     print("API Error:", error)
+
+
+# temperature_prompt = """
+# Explain what Artificial Intelligence is in 3 sentences.
+# """
+
+# for temperature in [0.0, 1.0]:
+#     print(f"\n--- TEMPERATURE {temperature} ---")
+
+#     for attempt in range(1, 4):
+#         try:
+#             response = ask(
+#                 prompt=temperature_prompt,
+#                 system="You are a technical teacher.",
+#                 temperature=temperature,
+#             )
+
+#             print(f"\nAttempt {attempt}:")
+#             print(response.text)
+
+#         except APIError as error:
+#             print("API Error:", error)
+
+
+# bad_prompt = "Tell me about Python."
+
+# try:
+#     response = ask(
+#         prompt=bad_prompt,
+#         system="You are a technical teacher.",
+#         temperature=0.0,
+#     )
+
+#     print("\n--- BAD PROMPT ---")
+#     print(response.text)
+
+# except APIError as error:
+#     print("API Error:", error)
+
+
+# improved_prompt_1 = """
+# Explain Python to a complete beginner.
+# """
+
+# response = ask(
+#     prompt=improved_prompt_1,
+#     system="You are a technical teacher.",
+#     temperature=0.0,
+# )
+
+# print("\n--- IMPROVED PROMPT 1 ---")
+# print(response.text)
+
+# improved_prompt_2 = """
+# Explain Python to a complete beginner.
+
+# Use this structure:
+# 1. What is Python?
+# 2. Why is Python popular?
+# 3. Where is Python used?
+# 4. Give one simple code example.
+
+# Use simple language.
+# """
+
+# response = ask(
+#     prompt=improved_prompt_2,
+#     system="You are a technical teacher.",
+#     temperature=0.0,
+# )
+
+# print("\n--- IMPROVED PROMPT 2 ---")
+# print(response.text)
+
+# improved_prompt_3 = """
+# Explain Python to a complete beginner.
+
+# Use exactly these 4 sections:
+# 1. What is Python?
+# 2. Why is Python popular?
+# 3. Where is Python used?
+# 4. Simple code example.
+
+# Requirements:
+# - Use simple English.
+# - Keep each section short.
+# - Use no more than 150 words.
+# - Include one working Python code example.
+# - Explain what the code does.
+# """
+
+# response = ask(
+#     prompt=improved_prompt_3,
+#     system="You are a technical teacher.",
+#     temperature=0.0,
+# )
+
+# print("\n--- IMPROVED PROMPT 3 ---")
+# print(response.text)
+
+# # Start conversation loop
+# while True:
+#     prompt = input("You: ").strip()
+
+#     if prompt.lower() == "exit":
+#         print("Chatbot stopped.")
+#         break
+
+#     if not prompt:
+#         continue
+
+#     # Send message and handle API errors
+#     try:
+#         answer = ask(
+#             prompt=prompt,
+#             system="You are a helpful AI assistant.",
+#         )
+
+#         print("\nGemini:", answer, "\n")
+
+#     except APIError as error:
+#         print(f"\nGemini API Error: {error}\n")
+
+# Structured Output - Day 36
+
+invoice_text = open("samples/invoice_3.txt", encoding="utf-8").read()
+
+schema = json.dumps(Invoice.model_json_schema(), indent=2)
+
+prompt = f"""
+Extract invoice information from the text below.
+
+Return only valid JSON matching this schema.
+Do not include explanations or markdown.
+
+JSON Schema:
+{schema}
+
+Invoice:
+{invoice_text}
 """
 
-few_shot_prompt = f"""
-Extract only the seller name from this invoice:
+response = ask(prompt)
 
-{invoice}
+invoice = Invoice.model_validate_json(response.text)
 
-Return only the seller name.
-"""
+print("\n--- VALIDATED INVOICE ---")
+print(invoice)
 
-try:
-    response = ask(
-        prompt=few_shot_prompt,
-        system="You are an invoice data extraction assistant.",
-        examples=examples,
-    )
+print("\nVendor:", invoice.vendor)
+print("Date:", invoice.date)
+print("Total:", invoice.total)
+print("Items:", invoice.items)
 
-    print("\n--- FEW-SHOT RESULT ---")
-    print(response.text)
-
-except APIError as error:
-    print("API Error:", error)
-
-
-zero_shot_prompt = f"""
-Extract only the seller name from this invoice:
-
-{invoice}
-
-Return only the seller name.
-"""
-
-try:
-    response = ask(
-        prompt=zero_shot_prompt,
-        system="You are an invoice data extraction assistant.",
-    )
-
-    print("\n--- ZERO-SHOT WITH UPDATED FUNCTION ---")
-    print(response.text)
-
-except APIError as error:
-    print("API Error:", error)
-
-
-temperature_prompt = """
-Explain what Artificial Intelligence is in 3 sentences.
-"""
-
-for temperature in [0.0, 1.0]:
-    print(f"\n--- TEMPERATURE {temperature} ---")
-
-    for attempt in range(1, 4):
-        try:
-            response = ask(
-                prompt=temperature_prompt,
-                system="You are a technical teacher.",
-                temperature=temperature,
-            )
-
-            print(f"\nAttempt {attempt}:")
-            print(response.text)
-
-        except APIError as error:
-            print("API Error:", error)
-
-
-bad_prompt = "Tell me about Python."
-
-try:
-    response = ask(
-        prompt=bad_prompt,
-        system="You are a technical teacher.",
-        temperature=0.0,
-    )
-
-    print("\n--- BAD PROMPT ---")
-    print(response.text)
-
-except APIError as error:
-    print("API Error:", error)
-
-
-improved_prompt_1 = """
-Explain Python to a complete beginner.
-"""
-
-response = ask(
-    prompt=improved_prompt_1,
-    system="You are a technical teacher.",
-    temperature=0.0,
-)
-
-print("\n--- IMPROVED PROMPT 1 ---")
+print("\n--- GEMINI JSON RESPONSE ---")
 print(response.text)
 
-improved_prompt_2 = """
-Explain Python to a complete beginner.
+from pydantic import ValidationError
 
-Use this structure:
-1. What is Python?
-2. Why is Python popular?
-3. Where is Python used?
-4. Give one simple code example.
+try:
+    Invoice.model_validate_json('{"vendor": "OpenAI LLC", "total": "2476.00"}')
 
-Use simple language.
+except ValidationError as error:
+    print("\n--- VALIDATION ERROR ---")
+    print(error)
+
+dirty_response = """
+Here is the extracted invoice:
+
+{
+    "vendor": "OpenAI LLC",
+    "date": "2026-12-01",
+    "total": 2476.0,
+    "items": []
+}
+
+I hope this helps!
 """
 
-response = ask(
-    prompt=improved_prompt_2,
-    system="You are a technical teacher.",
-    temperature=0.0,
-)
+cleaned_response = clean_json(dirty_response)
 
-print("\n--- IMPROVED PROMPT 2 ---")
-print(response.text)
+print("\n--- CLEANED JSON ---")
+print(cleaned_response)
 
-improved_prompt_3 = """
-Explain Python to a complete beginner.
+invoice = Invoice.model_validate_json(cleaned_response)
 
-Use exactly these 4 sections:
-1. What is Python?
-2. Why is Python popular?
-3. Where is Python used?
-4. Simple code example.
-
-Requirements:
-- Use simple English.
-- Keep each section short.
-- Use no more than 150 words.
-- Include one working Python code example.
-- Explain what the code does.
-"""
-
-response = ask(
-    prompt=improved_prompt_3,
-    system="You are a technical teacher.",
-    temperature=0.0,
-)
-
-print("\n--- IMPROVED PROMPT 3 ---")
-print(response.text)
-
-# Start conversation loop
-while True:
-    prompt = input("You: ").strip()
-
-    if prompt.lower() == "exit":
-        print("Chatbot stopped.")
-        break
-
-    if not prompt:
-        continue
-
-    # Send message and handle API errors
-    try:
-        answer = ask(
-            prompt=prompt,
-            system="You are a helpful AI assistant.",
-        )
-
-        print("\nGemini:", answer, "\n")
-
-    except APIError as error:
-        print(f"\nGemini API Error: {error}\n")
+print("\n--- VALIDATED RESULT ---")
+print(invoice)

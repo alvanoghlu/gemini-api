@@ -1,0 +1,8 @@
+ACME SUPPLIER
+Invoice ref # A-778
+Issued on: 04 Dec 2026
+
+3 x USB-C Cable @ 8.50 AZN
+1 x Docking Station @ 145.00 AZN
+
+AMOUNT DUE: 170.50 AZN

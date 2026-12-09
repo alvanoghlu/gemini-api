@@ -1,0 +1,15 @@
+INVOICE
+
+Seller: Google LLC
+Invoice Number: INV-002
+Invoice Date: 2026-12-05
+
+Product: Monitor
+Quantity: 1
+Unit Price: 350.75
+
+Product: Keyboard
+Quantity: 2
+Unit Price: 45.50
+
+Grand Total: 441.75
