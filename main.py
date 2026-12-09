@@ -1,11 +1,12 @@
-import os
 import json
-
+import os
 from types import SimpleNamespace
+
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-from google.genai.errors import APIError
+from pydantic import ValidationError
+
 from schemas import Invoice
 
 # Load environment variables
@@ -54,10 +55,54 @@ def clean_json(text: str) -> str:
     return text[start : end + 1]
 
 
+class ExtractionError(Exception):
+    pass
+
+
+def extract_invoice(text: str) -> Invoice:
+    last_error = None
+
+    for attempt in range(2):
+        print(f"Attempt {attempt + 1}/2")
+        try:
+            schema = json.dumps(Invoice.model_json_schema(), indent=2)
+
+            prompt = f"""
+            Extract invoice information from the text below.
+
+            Return only valid JSON matching this schema.
+            Do not include explanations or markdown.
+
+            JSON Schema:
+            {schema}
+
+            Invoice:
+            {text}
+
+            Previous validation error:
+            {last_error if last_error else "None"}
+            """
+
+            response = ask(prompt)
+            cleaned_response = clean_json(response.text)
+
+            invoice = Invoice.model_validate_json(cleaned_response)
+
+            return invoice
+
+        except ValidationError as error:
+            last_error = str(error)
+
+            if attempt == 1:
+                raise ExtractionError(
+                    "Invoice extraction failed after 2 attempts."
+                ) from error
+
+
 def ask(
     prompt: str,
     system: str = "",
-    examples: list = None,
+    examples: list | None = None,
     temperature: float = 0.0,
 ):
     contents = []
@@ -285,66 +330,107 @@ examples = [
 
 # Structured Output - Day 36
 
-invoice_text = open("samples/invoice_3.txt", encoding="utf-8").read()
+# invoice_text = open("samples/invoice_3.txt", encoding="utf-8").read()
 
-schema = json.dumps(Invoice.model_json_schema(), indent=2)
+# schema = json.dumps(Invoice.model_json_schema(), indent=2)
 
-prompt = f"""
-Extract invoice information from the text below.
+# prompt = f"""
+# Extract invoice information from the text below.
 
-Return only valid JSON matching this schema.
-Do not include explanations or markdown.
+# Return only valid JSON matching this schema.
+# Do not include explanations or markdown.
 
-JSON Schema:
-{schema}
+# JSON Schema:
+# {schema}
 
-Invoice:
-{invoice_text}
-"""
+# Invoice:
+# {invoice_text}
+# """
 
-response = ask(prompt)
+# response = ask(prompt)
 
-invoice = Invoice.model_validate_json(response.text)
+# invoice = Invoice.model_validate_json(response.text)
 
-print("\n--- VALIDATED INVOICE ---")
-print(invoice)
+# print("\n--- VALIDATED INVOICE ---")
+# print(invoice)
 
-print("\nVendor:", invoice.vendor)
-print("Date:", invoice.date)
-print("Total:", invoice.total)
-print("Items:", invoice.items)
+# print("\nVendor:", invoice.vendor)
+# print("Date:", invoice.date)
+# print("Total:", invoice.total)
+# print("Items:", invoice.items)
 
-print("\n--- GEMINI JSON RESPONSE ---")
-print(response.text)
+# print("\n--- GEMINI JSON RESPONSE ---")
+# print(response.text)
 
-from pydantic import ValidationError
+
+# try:
+#     Invoice.model_validate_json('{"vendor": "OpenAI LLC", "total": "2476.00"}')
+
+# except ValidationError as error:
+#     print("\n--- VALIDATION ERROR ---")
+#     print(error)
+
+# dirty_response = """
+# Here is the extracted invoice:
+
+# {
+#     "vendor": "OpenAI LLC",
+#     "date": "2026-12-01",
+#     "total": 2476.0,
+#     "items": []
+# }
+
+# I hope this helps!
+# """
+
+# cleaned_response = clean_json(dirty_response)
+
+# print("\n--- CLEANED JSON ---")
+# print(cleaned_response)
+
+# invoice = Invoice.model_validate_json(cleaned_response)
+
+# print("\n--- VALIDATED RESULT ---")
+# print(invoice)
+
+# # Retry Test — Fake Responses
+
+# fake_responses = iter(
+#     [
+#         SimpleNamespace(text='{"vendor": "OpenAI LLC"}'),
+#         SimpleNamespace(
+#             text='{"vendor": "OpenAI LLC", "date": "2026-12-01", "total": "2476.00", "items": []}'
+#         ),
+#     ]
+# )
+
+# original_ask = ask
+
+
+# def fake_ask(prompt, *args, **kwargs):
+#     return next(fake_responses)
+
+
+# ask = fake_ask
+
+# try:
+#     test_invoice = extract_invoice("Fake invoice text")
+#     print("\n--- RETRY TEST RESULT ---")
+#     print(test_invoice)
+
+# finally:
+#     ask = original_ask
+
+# Real Invoice Extraction Test
+
+with open("samples/invoice_3.txt", encoding="utf-8") as file:
+    invoice_text = file.read()
 
 try:
-    Invoice.model_validate_json('{"vendor": "OpenAI LLC", "total": "2476.00"}')
+    invoice = extract_invoice(invoice_text)
 
-except ValidationError as error:
-    print("\n--- VALIDATION ERROR ---")
-    print(error)
+    print("\n--- EXTRACTED INVOICE ---")
+    print(invoice)
 
-dirty_response = """
-Here is the extracted invoice:
-
-{
-    "vendor": "OpenAI LLC",
-    "date": "2026-12-01",
-    "total": 2476.0,
-    "items": []
-}
-
-I hope this helps!
-"""
-
-cleaned_response = clean_json(dirty_response)
-
-print("\n--- CLEANED JSON ---")
-print(cleaned_response)
-
-invoice = Invoice.model_validate_json(cleaned_response)
-
-print("\n--- VALIDATED RESULT ---")
-print(invoice)
+except ExtractionError as error:
+    print(f"\nExtraction failed: {error}")
