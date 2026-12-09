@@ -1,0 +1,272 @@
+import os
+
+from types import SimpleNamespace
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+from google.genai.errors import APIError
+
+# Load environment variables
+load_dotenv()
+
+# Get API key
+api_key = os.getenv("GEMINI_API_KEY")
+
+if not api_key:
+    raise ValueError("GEMINI_API_KEY is not configured.")
+
+fake_response = SimpleNamespace(
+    text="A Python function is a reusable block of code.",
+    model_version="gemini-3.5-flash-lite",
+    usage_metadata=SimpleNamespace(
+        prompt_token_count=10,
+        candidates_token_count=12,
+        total_token_count=22,
+    ),
+    candidates=[SimpleNamespace(finish_reason="STOP")],
+)
+
+print("Response text:", fake_response.text)
+print("Model version:", fake_response.model_version)
+
+print("Input tokens:", fake_response.usage_metadata.prompt_token_count)
+print("Output tokens:", fake_response.usage_metadata.candidates_token_count)
+print("Total tokens:", fake_response.usage_metadata.total_token_count)
+
+print("Finish reason:", fake_response.candidates[0].finish_reason)
+
+# Initialize Gemini client
+client = genai.Client(api_key=api_key)
+
+
+# Create a function to send prompts to Gemini
+
+
+def ask(
+    prompt: str,
+    system: str = "",
+    examples: list = None,
+    temperature: float = 0.0,
+):
+    contents = []
+
+    if examples:
+        for example in examples:
+            contents.append(
+                types.Content(
+                    role="user",
+                    parts=[types.Part.from_text(text=example["input"])],
+                )
+            )
+
+            contents.append(
+                types.Content(
+                    role="model",
+                    parts=[types.Part.from_text(text=example["output"])],
+                )
+            )
+
+    contents.append(
+        types.Content(
+            role="user",
+            parts=[types.Part.from_text(text=prompt)],
+        )
+    )
+
+    response = client.models.generate_content(
+        model="gemini-3.5-flash-lite",
+        contents=contents,
+        config=types.GenerateContentConfig(
+            system_instruction=system if system else None,
+            temperature=temperature,
+            max_output_tokens=250,
+        ),
+    )
+
+    return response
+
+
+examples = [
+    {
+        "input": "Extract the seller name from this invoice:\nSeller: Google LLC\nBuyer: Test Company",
+        "output": "Google LLC",
+    },
+    {
+        "input": "Extract the seller name from this invoice:\nSeller: Amazon Inc.\nBuyer: Example Ltd.",
+        "output": "Amazon Inc.",
+    },
+]
+
+invoice = """
+INVOICE
+
+Seller: OpenAI LLC
+Buyer: Test Company
+Invoice Number: INV-003
+Date: 2026-12-09
+Total: $300
+"""
+
+few_shot_prompt = f"""
+Extract only the seller name from this invoice:
+
+{invoice}
+
+Return only the seller name.
+"""
+
+try:
+    response = ask(
+        prompt=few_shot_prompt,
+        system="You are an invoice data extraction assistant.",
+        examples=examples,
+    )
+
+    print("\n--- FEW-SHOT RESULT ---")
+    print(response.text)
+
+except APIError as error:
+    print("API Error:", error)
+
+
+zero_shot_prompt = f"""
+Extract only the seller name from this invoice:
+
+{invoice}
+
+Return only the seller name.
+"""
+
+try:
+    response = ask(
+        prompt=zero_shot_prompt,
+        system="You are an invoice data extraction assistant.",
+    )
+
+    print("\n--- ZERO-SHOT WITH UPDATED FUNCTION ---")
+    print(response.text)
+
+except APIError as error:
+    print("API Error:", error)
+
+
+temperature_prompt = """
+Explain what Artificial Intelligence is in 3 sentences.
+"""
+
+for temperature in [0.0, 1.0]:
+    print(f"\n--- TEMPERATURE {temperature} ---")
+
+    for attempt in range(1, 4):
+        try:
+            response = ask(
+                prompt=temperature_prompt,
+                system="You are a technical teacher.",
+                temperature=temperature,
+            )
+
+            print(f"\nAttempt {attempt}:")
+            print(response.text)
+
+        except APIError as error:
+            print("API Error:", error)
+
+
+bad_prompt = "Tell me about Python."
+
+try:
+    response = ask(
+        prompt=bad_prompt,
+        system="You are a technical teacher.",
+        temperature=0.0,
+    )
+
+    print("\n--- BAD PROMPT ---")
+    print(response.text)
+
+except APIError as error:
+    print("API Error:", error)
+
+
+improved_prompt_1 = """
+Explain Python to a complete beginner.
+"""
+
+response = ask(
+    prompt=improved_prompt_1,
+    system="You are a technical teacher.",
+    temperature=0.0,
+)
+
+print("\n--- IMPROVED PROMPT 1 ---")
+print(response.text)
+
+improved_prompt_2 = """
+Explain Python to a complete beginner.
+
+Use this structure:
+1. What is Python?
+2. Why is Python popular?
+3. Where is Python used?
+4. Give one simple code example.
+
+Use simple language.
+"""
+
+response = ask(
+    prompt=improved_prompt_2,
+    system="You are a technical teacher.",
+    temperature=0.0,
+)
+
+print("\n--- IMPROVED PROMPT 2 ---")
+print(response.text)
+
+improved_prompt_3 = """
+Explain Python to a complete beginner.
+
+Use exactly these 4 sections:
+1. What is Python?
+2. Why is Python popular?
+3. Where is Python used?
+4. Simple code example.
+
+Requirements:
+- Use simple English.
+- Keep each section short.
+- Use no more than 150 words.
+- Include one working Python code example.
+- Explain what the code does.
+"""
+
+response = ask(
+    prompt=improved_prompt_3,
+    system="You are a technical teacher.",
+    temperature=0.0,
+)
+
+print("\n--- IMPROVED PROMPT 3 ---")
+print(response.text)
+
+# Start conversation loop
+while True:
+    prompt = input("You: ").strip()
+
+    if prompt.lower() == "exit":
+        print("Chatbot stopped.")
+        break
+
+    if not prompt:
+        continue
+
+    # Send message and handle API errors
+    try:
+        answer = ask(
+            prompt=prompt,
+            system="You are a helpful AI assistant.",
+        )
+
+        print("\nGemini:", answer, "\n")
+
+    except APIError as error:
+        print(f"\nGemini API Error: {error}\n")
