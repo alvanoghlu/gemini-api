@@ -1,7 +1,6 @@
 from fastapi.testclient import TestClient
-from main import ExtractionError
 
-from main import app, Invoice
+from main import ExtractionError, Invoice, app
 
 client = TestClient(app)
 

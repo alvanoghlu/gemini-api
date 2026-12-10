@@ -1,0 +1,10 @@
+﻿INVOICE
+Seller: Creative Studio
+Invoice Number: CS-109
+Date: 2026-12-10
+
+Design service ............ 150.00 USD
+Logo revision ............. 50.00 USD
+Social media templates .... 75.00 USD
+
+Total Due: 275.00 USD

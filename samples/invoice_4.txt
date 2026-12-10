@@ -1,0 +1,10 @@
+﻿INVOICE
+Company: Microsoft Azerbaijan
+Invoice ID: MS-2026-104
+Date: 2026-12-06
+
+Description: Office 365 License | Qty: 5 | Unit Cost: 12.00 AZN
+Description: Cloud Storage | Qty: 2 | Unit Cost: 30.00 AZN
+
+Subtotal: 120.00 AZN
+Total Amount: 120.00 AZN

@@ -1,0 +1,11 @@
+﻿RECEIPT / INVOICE
+
+From: Tech Store
+Reference: TS-8891
+Date: December 7, 2026
+
+Purchased goods:
+- Wireless Headphones (2 units): 85.00 USD each
+- USB Adapter (1 unit): 15.00 USD
+
+TOTAL PAID: 185.00 USD

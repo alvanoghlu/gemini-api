@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date as Date
 from decimal import Decimal
 
 from pydantic import BaseModel
@@ -12,6 +12,6 @@ class Item(BaseModel):
 
 class Invoice(BaseModel):
     vendor: str
-    date: date
+    date: Date | None = None
     total: Decimal
     items: list[Item]

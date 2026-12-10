@@ -1,0 +1,10 @@
+﻿INVOICE # INV-7002
+Vendor Name: Global Electronics
+Date of Issue: 09-12-2026
+
+ITEM                     QTY       PRICE
+Laptop Stand              2        35.00
+Webcam                    1        79.99
+HDMI Cable                3        10.00
+
+AMOUNT: 189.99 USD

@@ -1,23 +1,21 @@
 import json
-import os
 import logging
-import httpx2
+import os
+import re
 import time
-import random
 from types import SimpleNamespace
-from functools import wraps
-from retry_utils import retry
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
 
-from certifi import contents
+import httpx2
 from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException
 from google import genai
-from google.genai import types
-from pydantic import ValidationError
-from google.genai import errors
+from google.genai import errors, types
+from pydantic import BaseModel, Field, ValidationError
 
 from schemas import Invoice
+
+# Import used only by the commented learning examples below:
+# from google.genai.errors import APIError
 
 app = FastAPI()
 
@@ -46,19 +44,22 @@ fake_response = SimpleNamespace(
     candidates=[SimpleNamespace(finish_reason="STOP")],
 )
 
-print("Response text:", fake_response.text)
-print("Model version:", fake_response.model_version)
+if __name__ == "__main__":
+    print("Response text:", fake_response.text)
+    print("Model version:", fake_response.model_version)
 
-print("Input tokens:", fake_response.usage_metadata.prompt_token_count)
-print("Output tokens:", fake_response.usage_metadata.candidates_token_count)
-print("Total tokens:", fake_response.usage_metadata.total_token_count)
+    print("Input tokens:", fake_response.usage_metadata.prompt_token_count)
+    print("Output tokens:", fake_response.usage_metadata.candidates_token_count)
+    print("Total tokens:", fake_response.usage_metadata.total_token_count)
 
-print("Finish reason:", fake_response.candidates[0].finish_reason)
+    print("Finish reason:", fake_response.candidates[0].finish_reason)
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
 )
+
+logger = logging.getLogger(__name__)
 
 # Initialize Gemini client
 client = genai.Client(
@@ -87,6 +88,17 @@ class ExtractionError(Exception):
     pass
 
 
+def contains_date(text: str) -> bool:
+    date_patterns = [
+        r"\b\d{4}[-/]\d{1,2}[-/]\d{1,2}\b",
+        r"\b\d{1,2}[-/]\d{1,2}[-/]\d{4}\b",
+        r"\b\d{1,2}\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4}\b",
+        r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+\d{4}\b",
+    ]
+
+    return any(re.search(pattern, text, re.IGNORECASE) for pattern in date_patterns)
+
+
 def extract_invoice(text: str, metrics: dict | None = None) -> Invoice:
     if metrics is None:
         metrics = {"attempts": 0, "tokens": 0}
@@ -104,6 +116,11 @@ def extract_invoice(text: str, metrics: dict | None = None) -> Invoice:
 
             Return only valid JSON matching this schema.
             Do not include explanations or markdown.
+            IMPORTANT RULES:
+           - Never invent or guess missing information.
+            - If the invoice date is missing, return null.
+            - Extract only information explicitly supported by the invoice text.
+            - Never use today's date as a replacement.
 
             JSON Schema:
             {schema}
@@ -124,6 +141,9 @@ def extract_invoice(text: str, metrics: dict | None = None) -> Invoice:
 
             cleaned_response = clean_json(response.text)
             invoice = Invoice.model_validate_json(cleaned_response)
+
+            if not contains_date(text):
+                invoice.date = None
 
             return invoice
 
@@ -155,7 +175,7 @@ def extract(req: ExtractRequest):
 
         duration = time.perf_counter() - start_time
 
-        logging.info(
+        logger.info(
             "Invoice extraction successful | duration=%.2fs | tokens=%s | attempts=%s",
             duration,
             metrics["tokens"],
@@ -173,7 +193,7 @@ def extract(req: ExtractRequest):
     ) as error:
         duration = time.perf_counter() - start_time
 
-        logging.error(
+        logger.error(
             "Invoice extraction failed | error=%s | duration=%.2fs | tokens=%s | attempts=%s",
             type(error).__name__,
             duration,
@@ -232,27 +252,27 @@ def ask(
         return response
 
     except errors.ClientError as error:
-        logging.error("Gemini client error: %s", error)
+        logger.error("Gemini client error: %s", error)
         raise
 
     except errors.ServerError as error:
-        logging.error("Gemini server error: %s", error)
+        logger.error("Gemini server error: %s", error)
         raise
 
     except httpx2.TimeoutException as error:
-        logging.error("Gemini request timed out: %s", error)
+        logger.error("Gemini request timed out: %s", error)
         raise
 
     except httpx2.ConnectError as error:
-        logging.error("Gemini connection failed: %s", error)
+        logger.error("Gemini connection failed: %s", error)
         raise
 
     except errors.APIError as error:
-        logging.error("Gemini API error: %s", error)
+        logger.error("Gemini API error: %s", error)
         raise
 
     except Exception as error:
-        logging.error("Unexpected error: %s", logging.error)
+        logger.error("Unexpected error: %s", error)
         raise
 
 

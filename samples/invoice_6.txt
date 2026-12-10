@@ -1,0 +1,14 @@
+﻿BILL TO: Example Consulting
+SUPPLIER: Data Solutions Ltd.
+DOCUMENT NO: DS-501
+ISSUE DATE: 2026/12/08
+
+Service: Data Analysis
+Hours: 10
+Rate: 40.00
+
+Service: Technical Support
+Hours: 2
+Rate: 25.00
+
+Net Amount: 450.00 USD

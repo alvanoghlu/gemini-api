@@ -1,0 +1,9 @@
+﻿INVOICE
+Vendor: Unknown Supplies
+Invoice Number: US-404
+
+Items:
+1. Office Chair | Quantity: 2 | Price: 90.00 USD
+2. Desk Lamp | Quantity: 1 | Price: 35.00 USD
+
+Total: 215.00 USD

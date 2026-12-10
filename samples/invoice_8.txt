@@ -1,0 +1,10 @@
+﻿GLOBAL OFFICE SUPPLIES
+Tax Invoice: GO-2026-88
+Issued: 2026-12-09
+
+You purchased:
+1. Printer Paper - 10 packs - 4.50 AZN each
+2. Pens - 20 pieces - 0.80 AZN each
+3. Folders - 5 pieces - 2.00 AZN each
+
+TOTAL: 71.00 AZN

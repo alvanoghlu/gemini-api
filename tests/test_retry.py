@@ -70,24 +70,3 @@ def test_retry_does_not_retry_permanent_error(monkeypatch):
         fake_ask()
 
     assert attempts == 1
-
-
-def test_retry_does_not_retry_permanent_error(monkeypatch):
-    monkeypatch.setattr("retry_utils.time.sleep", Mock())
-
-    attempts = 0
-
-    @retry(max_attempts=3)
-    def fake_ask():
-        nonlocal attempts
-        attempts += 1
-
-        raise errors.ClientError(
-            401,
-            {"error": "Unauthorized"},
-        )
-
-    with pytest.raises(errors.ClientError):
-        fake_ask()
-
-    assert attempts == 1
