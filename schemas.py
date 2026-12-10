@@ -15,3 +15,9 @@ class Invoice(BaseModel):
     date: Date | None = None
     total: Decimal
     items: list[Item]
+
+
+class Product(BaseModel):
+    name: str
+    price: Decimal
+    in_stock: bool

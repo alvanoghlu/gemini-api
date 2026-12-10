@@ -12,7 +12,7 @@ from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel, Field, ValidationError
 
-from schemas import Invoice
+from schemas import Invoice, Product
 
 # Import used only by the commented learning examples below:
 # from google.genai.errors import APIError
@@ -97,6 +97,24 @@ def contains_date(text: str) -> bool:
     ]
 
     return any(re.search(pattern, text, re.IGNORECASE) for pattern in date_patterns)
+
+
+def extract_product(text: str) -> Product:
+    decoder = json.JSONDecoder()
+
+    for index, char in enumerate(text):
+        if char != "{":
+            continue
+
+        try:
+            data, _ = decoder.raw_decode(text[index:])
+        except json.JSONDecodeError:
+            continue
+
+        if isinstance(data, dict):
+            return Product.model_validate(data)
+
+    raise ValueError("No valid JSON object found in the provided text.")
 
 
 def extract_invoice(text: str, metrics: dict | None = None) -> Invoice:
