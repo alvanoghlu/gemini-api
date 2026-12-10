@@ -531,33 +531,35 @@ examples = [
 
 # Real Invoice Extraction Test
 
-with open("samples/invoice_3.txt", encoding="utf-8") as file:
-    invoice_text = file.read()
 
-try:
-    invoice = extract_invoice(invoice_text)
+if __name__ == "__main__":
+    # Real Invoice Extraction Test
+    with open("samples/invoice_3.txt", encoding="utf-8") as file:
+        invoice_text = file.read()
 
-    print("\n--- EXTRACTED INVOICE ---")
-    print(invoice)
+    try:
+        invoice = extract_invoice(invoice_text)
 
-except ExtractionError as error:
-    print(f"\nExtraction failed: {error}")
+        print("\n--- EXTRACTED INVOICE ---")
+        print(invoice)
 
+    except ExtractionError as error:
+        print(f"\nExtraction failed: {error}")
 
-# Test authentication error
-test_client = genai.Client(
-    api_key="INVALID_API_KEY",
-    http_options=types.HttpOptions(
-        timeout=10000,
-        retry_options=types.HttpRetryOptions(attempts=1),
-    ),
-)
-
-try:
-    test_client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents="Hello",
+    # Test authentication error
+    test_client = genai.Client(
+        api_key="INVALID_API_KEY",
+        http_options=types.HttpOptions(
+            timeout=10000,
+            retry_options=types.HttpRetryOptions(attempts=1),
+        ),
     )
-except errors.ClientError as error:
-    print("Error class:", type(error).__name__)
-    print("Error message:", error)
+
+    try:
+        test_client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents="Hello",
+        )
+    except errors.ClientError as error:
+        print("Error class:", type(error).__name__)
+        print("Error message:", error)
