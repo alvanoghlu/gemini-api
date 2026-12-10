@@ -136,7 +136,12 @@ def extract_invoice(text: str, metrics: dict | None = None) -> Invoice:
                 ) from error
 
 
-@app.post("/extract", response_model=Invoice)
+@app.post(
+    "/extract",
+    response_model=Invoice,
+    summary="Extract invoice information",
+    description="Extract structured invoice data from unstructured text using an LLM.",
+)
 def extract(req: ExtractRequest):
     start_time = time.perf_counter()
 
