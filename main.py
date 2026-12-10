@@ -7,6 +7,8 @@ import random
 from types import SimpleNamespace
 from functools import wraps
 from retry_utils import retry
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
 
 from certifi import contents
 from dotenv import load_dotenv
@@ -16,6 +18,13 @@ from pydantic import ValidationError
 from google.genai import errors
 
 from schemas import Invoice
+
+app = FastAPI()
+
+
+class ExtractRequest(BaseModel):
+    text: str = Field(min_length=10)
+
 
 # Load environment variables
 load_dotenv()
@@ -47,7 +56,7 @@ print("Total tokens:", fake_response.usage_metadata.total_token_count)
 print("Finish reason:", fake_response.candidates[0].finish_reason)
 
 logging.basicConfig(
-    level=logging.ERROR,
+    level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
 )
 
@@ -78,11 +87,15 @@ class ExtractionError(Exception):
     pass
 
 
-def extract_invoice(text: str) -> Invoice:
+def extract_invoice(text: str, metrics: dict | None = None) -> Invoice:
+    if metrics is None:
+        metrics = {"attempts": 0, "tokens": 0}
+
     last_error = None
 
     for attempt in range(2):
-        print(f"Attempt {attempt + 1}/2")
+        metrics["attempts"] = attempt + 1
+
         try:
             schema = json.dumps(Invoice.model_json_schema(), indent=2)
 
@@ -103,8 +116,13 @@ def extract_invoice(text: str) -> Invoice:
             """
 
             response = ask(prompt)
-            cleaned_response = clean_json(response.text)
 
+            usage = getattr(response, "usage_metadata", None)
+
+            if usage:
+                metrics["tokens"] += getattr(usage, "total_token_count", 0) or 0
+
+            cleaned_response = clean_json(response.text)
             invoice = Invoice.model_validate_json(cleaned_response)
 
             return invoice
@@ -116,6 +134,52 @@ def extract_invoice(text: str) -> Invoice:
                 raise ExtractionError(
                     "Invoice extraction failed after 2 attempts."
                 ) from error
+
+
+@app.post("/extract", response_model=Invoice)
+def extract(req: ExtractRequest):
+    start_time = time.perf_counter()
+
+    metrics = {
+        "attempts": 0,
+        "tokens": 0,
+    }
+
+    try:
+        invoice = extract_invoice(req.text, metrics)
+
+        duration = time.perf_counter() - start_time
+
+        logging.info(
+            "Invoice extraction successful | duration=%.2fs | tokens=%s | attempts=%s",
+            duration,
+            metrics["tokens"],
+            metrics["attempts"],
+        )
+
+        return invoice
+
+    except (
+        ExtractionError,
+        errors.APIError,
+        httpx2.TimeoutException,
+        httpx2.ConnectError,
+        ValidationError,
+    ) as error:
+        duration = time.perf_counter() - start_time
+
+        logging.error(
+            "Invoice extraction failed | error=%s | duration=%.2fs | tokens=%s | attempts=%s",
+            type(error).__name__,
+            duration,
+            metrics["tokens"],
+            metrics["attempts"],
+        )
+
+        raise HTTPException(
+            status_code=502,
+            detail="Invoice extraction failed.",
+        ) from error
 
 
 def ask(
