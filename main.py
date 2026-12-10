@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import httpx2
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import StreamingResponse
 from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel, Field, ValidationError
@@ -292,6 +293,34 @@ def ask(
     except Exception as error:
         logger.error("Unexpected error: %s", error)
         raise
+
+
+def generate(prompt: str):
+    try:
+        for chunk in client.models.generate_content_stream(
+            model="gemini-3.5-flash-lite",
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                temperature=0.0,
+                max_output_tokens=250,
+            ),
+        ):
+            if chunk.text:
+                yield f"data: {chunk.text}\n\n"
+
+        yield "data: [DONE]\n\n"
+
+    except Exception:
+        logger.exception("Streaming generation failed.")
+        yield "event: error\ndata: Streaming failed.\n\n"
+
+
+@app.get("/chat/stream")
+def chat_stream(q: str):
+    return StreamingResponse(
+        generate(q),
+        media_type="text/event-stream",
+    )
 
 
 examples = [
