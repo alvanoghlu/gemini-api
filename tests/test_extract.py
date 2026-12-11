@@ -5,7 +5,7 @@ from main import ExtractionError, Invoice, app
 client = TestClient(app)
 
 
-def fake_extract(text, metrics=None):
+async def fake_extract(text, metrics=None):
     return Invoice(
         vendor="Test Company",
         date="2026-12-10",
@@ -21,7 +21,7 @@ def fake_extract(text, metrics=None):
 
 
 def test_extract_success(monkeypatch):
-    monkeypatch.setattr("main.extract_invoice", fake_extract)
+    monkeypatch.setattr("main.extract_invoice_async", fake_extract)
 
     response = client.post(
         "/extract",
@@ -43,12 +43,12 @@ def test_extract_short_text():
     assert response.status_code == 422
 
 
-def fake_extract_error(text, metrics=None):
+async def fake_extract_error(text, metrics=None):
     raise ExtractionError("Simulated LLM failure.")
 
 
 def test_extract_llm_failure(monkeypatch):
-    monkeypatch.setattr("main.extract_invoice", fake_extract_error)
+    monkeypatch.setattr("main.extract_invoice_async", fake_extract_error)
 
     response = client.post(
         "/extract",

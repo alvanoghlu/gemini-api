@@ -175,13 +175,74 @@ def extract_invoice(text: str, metrics: dict | None = None) -> Invoice:
                 ) from error
 
 
+async def extract_invoice_async(
+    text: str,
+    metrics: dict | None = None,
+) -> Invoice:
+    if metrics is None:
+        metrics = {"attempts": 0, "tokens": 0}
+
+    last_error = None
+
+    for attempt in range(2):
+        metrics["attempts"] = attempt + 1
+
+        try:
+            schema = json.dumps(Invoice.model_json_schema(), indent=2)
+
+            prompt = f"""
+            Extract invoice information from the text below.
+
+            Return only valid JSON matching this schema.
+            Do not include explanations or markdown.
+
+            IMPORTANT RULES:
+            - Never invent or guess missing information.
+            - If the invoice date is missing, return null.
+            - Extract only information explicitly supported by the invoice text.
+            - Never use today's date as a replacement.
+
+            JSON Schema:
+            {schema}
+
+            Invoice:
+            {text}
+
+            Previous validation error:
+            {last_error if last_error else "None"}
+            """
+
+            response = await ask_async(prompt)
+
+            usage = getattr(response, "usage_metadata", None)
+
+            if usage:
+                metrics["tokens"] += getattr(usage, "total_token_count", 0) or 0
+
+            cleaned_response = clean_json(response.text)
+            invoice = Invoice.model_validate_json(cleaned_response)
+
+            if not contains_date(text):
+                invoice.date = None
+
+            return invoice
+
+        except ValidationError as error:
+            last_error = str(error)
+
+            if attempt == 1:
+                raise ExtractionError(
+                    "Invoice extraction failed after 2 attempts."
+                ) from error
+
+
 @app.post(
     "/extract",
     response_model=Invoice,
     summary="Extract invoice information",
     description="Extract structured invoice data from unstructured text using an LLM.",
 )
-def extract(req: ExtractRequest):
+async def extract(req: ExtractRequest):
     start_time = time.perf_counter()
 
     metrics = {
@@ -190,7 +251,7 @@ def extract(req: ExtractRequest):
     }
 
     try:
-        invoice = extract_invoice(req.text, metrics)
+        invoice = await extract_invoice_async(req.text, metrics)
 
         duration = time.perf_counter() - start_time
 
@@ -261,6 +322,49 @@ def ask(
         response = client.models.generate_content(
             model="gemini-3.5-flash-lite",
             contents=contents,
+            config=types.GenerateContentConfig(
+                system_instruction=system if system else None,
+                temperature=temperature,
+                max_output_tokens=250,
+            ),
+        )
+
+        return response
+
+    except errors.ClientError as error:
+        logger.error("Gemini client error: %s", error)
+        raise
+
+    except errors.ServerError as error:
+        logger.error("Gemini server error: %s", error)
+        raise
+
+    except httpx2.TimeoutException as error:
+        logger.error("Gemini request timed out: %s", error)
+        raise
+
+    except httpx2.ConnectError as error:
+        logger.error("Gemini connection failed: %s", error)
+        raise
+
+    except errors.APIError as error:
+        logger.error("Gemini API error: %s", error)
+        raise
+
+    except Exception as error:
+        logger.error("Unexpected error: %s", error)
+        raise
+
+
+async def ask_async(
+    prompt: str,
+    system: str = "",
+    temperature: float = 0.0,
+):
+    try:
+        response = await client.aio.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=prompt,
             config=types.GenerateContentConfig(
                 system_instruction=system if system else None,
                 temperature=temperature,
