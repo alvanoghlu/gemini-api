@@ -19,3 +19,7 @@ htmlcov/
 # IDE
 .vscode/
 .idea/
+
+# Local AI-free practice tests
+eval/ai_free_test.py
+eval/test_ai_free.py
