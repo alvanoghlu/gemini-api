@@ -1,0 +1,199 @@
+[
+  {
+    "id": "invoice_1",
+    "input": "INVOICE\n\nVendor: OpenAI LLC\nInvoice Number: INV-001\nDate: 2026-12-01\n\nItems:\n1. Laptop | Quantity: 2 | Price: 1200.50\n2. Mouse | Quantity: 3 | Price: 25.00\n\nTotal: 2476.00",
+    "expected": {
+      "vendor": "OpenAI LLC",
+      "date": "2026-12-01",
+      "total": "2476.00",
+      "items": [
+        {"name": "Laptop", "quantity": 2, "price": "1200.50"},
+        {"name": "Mouse", "quantity": 3, "price": "25.00"}
+      ]
+    }
+  },
+  {
+    "id": "invoice_2",
+    "input": "INVOICE\n\nSeller: Google LLC\nInvoice Number: INV-002\nInvoice Date: 2026-12-05\n\nProduct: Monitor\nQuantity: 1\nUnit Price: 350.75\n\nProduct: Keyboard\nQuantity: 2\nUnit Price: 45.50\n\nGrand Total: 441.75",
+    "expected": {
+      "vendor": "Google LLC",
+      "date": "2026-12-05",
+      "total": "441.75",
+      "items": [
+        {"name": "Monitor", "quantity": 1, "price": "350.75"},
+        {"name": "Keyboard", "quantity": 2, "price": "45.50"}
+      ]
+    }
+  },
+  {
+    "id": "invoice_3",
+    "input": "ACME SUPPLIER\nInvoice ref # A-778\nIssued on: 04 Dec 2026\n\n3 x USB-C Cable @ 8.50 AZN\n1 x Docking Station @ 145.00 AZN\n\nAMOUNT DUE: 170.50 AZN",
+    "expected": {
+      "vendor": "ACME SUPPLIER",
+      "date": "2026-12-04",
+      "total": "170.50",
+      "items": [
+        {"name": "USB-C Cable", "quantity": 3, "price": "8.50"},
+        {"name": "Docking Station", "quantity": 1, "price": "145.00"}
+      ]
+    }
+  },
+  {
+    "id": "invoice_4",
+    "input": "INVOICE\nCompany: Microsoft Azerbaijan\nInvoice ID: MS-2026-104\nDate: 2026-12-06\n\nDescription: Office 365 License | Qty: 5 | Unit Cost: 12.00 AZN\nDescription: Cloud Storage | Qty: 2 | Unit Cost: 30.00 AZN\n\nSubtotal: 120.00 AZN\nTotal Amount: 120.00 AZN",
+    "expected": {
+      "vendor": "Microsoft Azerbaijan",
+      "date": "2026-12-06",
+      "total": "120.00",
+      "items": [
+        {"name": "Office 365 License", "quantity": 5, "price": "12.00"},
+        {"name": "Cloud Storage", "quantity": 2, "price": "30.00"}
+      ]
+    }
+  },
+  {
+    "id": "invoice_5",
+    "input": "RECEIPT / INVOICE\n\nFrom: Tech Store\nReference: TS-8891\nDate: December 7, 2026\n\nPurchased goods:\n- Wireless Headphones (2 units): 85.00 USD each\n- USB Adapter (1 unit): 15.00 USD\n\nTOTAL PAID: 185.00 USD",
+    "expected": {
+      "vendor": "Tech Store",
+      "date": "2026-12-07",
+      "total": "185.00",
+      "items": [
+        {"name": "Wireless Headphones", "quantity": 2, "price": "85.00"},
+        {"name": "USB Adapter", "quantity": 1, "price": "15.00"}
+      ]
+    }
+  },
+  {
+    "id": "invoice_6",
+    "input": "BILL TO: Example Consulting\nSUPPLIER: Data Solutions Ltd.\nDOCUMENT NO: DS-501\nISSUE DATE: 2026/12/08\n\nService: Data Analysis\nHours: 10\nRate: 40.00\n\nService: Technical Support\nHours: 2\nRate: 25.00\n\nNet Amount: 450.00 USD",
+    "expected": {
+      "vendor": "Data Solutions Ltd.",
+      "date": "2026-12-08",
+      "total": "450.00",
+      "items": [
+        {"name": "Data Analysis", "quantity": 10, "price": "40.00"},
+        {"name": "Technical Support", "quantity": 2, "price": "25.00"}
+      ]
+    }
+  },
+  {
+    "id": "invoice_7",
+    "input": "INVOICE # INV-7002\nVendor Name: Global Electronics\nDate of Issue: 09-12-2026\n\nITEM                     QTY       PRICE\nLaptop Stand              2        35.00\nWebcam                    1        79.99\nHDMI Cable                3        10.00\n\nAMOUNT: 189.99 USD",
+    "expected": {
+      "vendor": "Global Electronics",
+      "date": "2026-12-09",
+      "total": "189.99",
+      "items": [
+        {"name": "Laptop Stand", "quantity": 2, "price": "35.00"},
+        {"name": "Webcam", "quantity": 1, "price": "79.99"},
+        {"name": "HDMI Cable", "quantity": 3, "price": "10.00"}
+      ]
+    }
+  },
+  {
+    "id": "invoice_8",
+    "input": "GLOBAL OFFICE SUPPLIES\nTax Invoice: GO-2026-88\nIssued: 2026-12-09\n\nYou purchased:\n1. Printer Paper - 10 packs - 4.50 AZN each\n2. Pens - 20 pieces - 0.80 AZN each\n3. Folders - 5 pieces - 2.00 AZN each\n\nTOTAL: 71.00 AZN",
+    "expected": {
+      "vendor": "GLOBAL OFFICE SUPPLIES",
+      "date": "2026-12-09",
+      "total": "71.00",
+      "items": [
+        {"name": "Printer Paper", "quantity": 10, "price": "4.50"},
+        {"name": "Pens", "quantity": 20, "price": "0.80"},
+        {"name": "Folders", "quantity": 5, "price": "2.00"}
+      ]
+    }
+  },
+  {
+    "id": "invoice_9",
+    "input": "INVOICE\nSeller: Creative Studio\nInvoice Number: CS-109\nDate: 2026-12-10\n\nDesign service ............ 150.00 USD\nLogo revision ............. 50.00 USD\nSocial media templates .... 75.00 USD\n\nTotal Due: 275.00 USD",
+    "expected": {
+      "vendor": "Creative Studio",
+      "date": "2026-12-10",
+      "total": "275.00",
+      "items": [
+        {"name": "Design service", "quantity": 1, "price": "150.00"},
+        {"name": "Logo revision", "quantity": 1, "price": "50.00"},
+        {"name": "Social media templates", "quantity": 1, "price": "75.00"}
+      ]
+    }
+  },
+  {
+    "id": "invoice_10",
+    "input": "INVOICE\nVendor: Unknown Supplies\nInvoice Number: US-404\n\nItems:\n1. Office Chair | Quantity: 2 | Price: 90.00 USD\n2. Desk Lamp | Quantity: 1 | Price: 35.00 USD\n\nTotal: 215.00 USD",
+    "expected": {
+      "vendor": "Unknown Supplies",
+      "date": null,
+      "total": "215.00",
+      "items": [
+        {"name": "Office Chair", "quantity": 2, "price": "90.00"},
+        {"name": "Desk Lamp", "quantity": 1, "price": "35.00"}
+      ]
+    }
+  }
+,
+{
+  "id": "invoice_11",
+  "input": "INVOICE\n\nvendor:   acme   technology ltd.\nDate: 2026-12-11\n\nItem: USB Hub | Qty: 2 | Price: 15.50\n\nTOTAL: 31.00",
+  "expected": {
+    "vendor": "acme technology ltd.",
+    "date": "2026-12-11",
+    "total": "31.00",
+    "items": [
+      {"name": "USB Hub", "quantity": 2, "price": "15.50"}
+    ]
+  }
+},
+{
+  "id": "invoice_12",
+  "input": "SALES RECEIPT\nSupplier: Digital World\nDate: 11 Dec 2026\n\nWireless Mouse - 2 pcs - 18.00 USD each\nLaptop Bag - 1 pc - 32.50 USD\n\nAmount Paid: 68.50 USD",
+  "expected": {
+    "vendor": "Digital World",
+    "date": "2026-12-11",
+    "total": "68.50",
+    "items": [
+      {"name": "Wireless Mouse", "quantity": 2, "price": "18.00"},
+      {"name": "Laptop Bag", "quantity": 1, "price": "32.50"}
+    ]
+  }
+},
+{
+  "id": "invoice_13",
+  "input": "INVOICE\nVendor: Cloud Services Inc.\nDate: 2026-12-12\n\nService: Cloud Hosting\nQuantity: 1\nUnit Price: 99.99 USD\n\nTOTAL DUE: 99.99 USD",
+  "expected": {
+    "vendor": "Cloud Services Inc.",
+    "date": "2026-12-12",
+    "total": "99.99",
+    "items": [
+      {"name": "Cloud Hosting", "quantity": 1, "price": "99.99"}
+    ]
+  }
+},
+{
+  "id": "invoice_14",
+  "input": "INVOICE\nVendor: Fast Office\nDate: 2026-12-13\n\nProduct: Paper | Quantity: 5 | Price: 3.20\nProduct: Ink | Quantity: 2 | Price: 12.50\n\nSubtotal: 41.00\nTotal: 41.00",
+  "expected": {
+    "vendor": "Fast Office",
+    "date": "2026-12-13",
+    "total": "41.00",
+    "items": [
+      {"name": "Paper", "quantity": 5, "price": "3.20"},
+      {"name": "Ink", "quantity": 2, "price": "12.50"}
+    ]
+  }
+},
+{
+  "id": "invoice_15",
+  "input": "INVOICE\nVendor: Missing Date Supplies\n\nItem: Keyboard | Quantity: 1 | Price: 45.00\nItem: Monitor | Quantity: 2 | Price: 150.00\n\nTotal: 345.00",
+  "expected": {
+    "vendor": "Missing Date Supplies",
+    "date": null,
+    "total": "345.00",
+    "items": [
+      {"name": "Keyboard", "quantity": 1, "price": "45.00"},
+      {"name": "Monitor", "quantity": 2, "price": "150.00"}
+    ]
+  }
+}
+]

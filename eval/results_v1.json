@@ -1,0 +1,148 @@
+{
+    "prompt_version": "v1",
+    "total_cases": 15,
+    "overall_accuracy": 98.33,
+    "field_accuracy": {
+        "vendor": 100.0,
+        "date": 93.33,
+        "total": 100.0,
+        "items": 100.0
+    },
+    "results": [
+        {
+            "id": "invoice_1",
+            "comparison": {
+                "vendor": true,
+                "date": true,
+                "total": true,
+                "items": true
+            }
+        },
+        {
+            "id": "invoice_2",
+            "comparison": {
+                "vendor": true,
+                "date": true,
+                "total": true,
+                "items": true
+            }
+        },
+        {
+            "id": "invoice_3",
+            "comparison": {
+                "vendor": true,
+                "date": true,
+                "total": true,
+                "items": true
+            }
+        },
+        {
+            "id": "invoice_4",
+            "comparison": {
+                "vendor": true,
+                "date": true,
+                "total": true,
+                "items": true
+            }
+        },
+        {
+            "id": "invoice_5",
+            "comparison": {
+                "vendor": true,
+                "date": true,
+                "total": true,
+                "items": true
+            }
+        },
+        {
+            "id": "invoice_6",
+            "comparison": {
+                "vendor": true,
+                "date": true,
+                "total": true,
+                "items": true
+            }
+        },
+        {
+            "id": "invoice_7",
+            "comparison": {
+                "vendor": true,
+                "date": false,
+                "total": true,
+                "items": true
+            }
+        },
+        {
+            "id": "invoice_8",
+            "comparison": {
+                "vendor": true,
+                "date": true,
+                "total": true,
+                "items": true
+            }
+        },
+        {
+            "id": "invoice_9",
+            "comparison": {
+                "vendor": true,
+                "date": true,
+                "total": true,
+                "items": true
+            }
+        },
+        {
+            "id": "invoice_10",
+            "comparison": {
+                "vendor": true,
+                "date": true,
+                "total": true,
+                "items": true
+            }
+        },
+        {
+            "id": "invoice_11",
+            "comparison": {
+                "vendor": true,
+                "date": true,
+                "total": true,
+                "items": true
+            }
+        },
+        {
+            "id": "invoice_12",
+            "comparison": {
+                "vendor": true,
+                "date": true,
+                "total": true,
+                "items": true
+            }
+        },
+        {
+            "id": "invoice_13",
+            "comparison": {
+                "vendor": true,
+                "date": true,
+                "total": true,
+                "items": true
+            }
+        },
+        {
+            "id": "invoice_14",
+            "comparison": {
+                "vendor": true,
+                "date": true,
+                "total": true,
+                "items": true
+            }
+        },
+        {
+            "id": "invoice_15",
+            "comparison": {
+                "vendor": true,
+                "date": true,
+                "total": true,
+                "items": true
+            }
+        }
+    ]
+}

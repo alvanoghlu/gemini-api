@@ -131,15 +131,21 @@ def extract_invoice(text: str, metrics: dict | None = None) -> Invoice:
             schema = json.dumps(Invoice.model_json_schema(), indent=2)
 
             prompt = f"""
-            Extract invoice information from the text below.
+                Extract invoice information from the text below.
 
-            Return only valid JSON matching this schema.
-            Do not include explanations or markdown.
-            IMPORTANT RULES:
-           - Never invent or guess missing information.
-            - If the invoice date is missing, return null.
-            - Extract only information explicitly supported by the invoice text.
-            - Never use today's date as a replacement.
+                Return only valid JSON matching this schema.
+                Do not include explanations or markdown.
+
+                IMPORTANT RULES:
+                - Never invent or guess missing information.
+                - If the invoice date is missing, return null.
+                - Extract only information explicitly supported by the invoice text.
+                - Never use today's date as a replacement.
+                - If a date is in DD-MM-YYYY format, interpret it as day-month-year.
+                - If a date is in MM-DD-YYYY format, interpret it as month-day-year only when explicitly indicated.
+                - Convert all dates to YYYY-MM-DD format.
+                - Never guess an ambiguous date format.
+
 
             JSON Schema:
             {schema}
