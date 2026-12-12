@@ -1,7 +1,18 @@
+import os
+
+from dotenv import load_dotenv
+from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field, ValidationError
 
-from main import client
+load_dotenv()
+
+api_key = os.getenv("GEMINI_API_KEY")
+
+if not api_key:
+    raise ValueError("GEMINI_API_KEY is missing from .env file.")
+
+client = genai.Client(api_key=api_key)
 
 MODEL = "gemini-3.5-flash-lite"
 MAX_STEPS = 5
@@ -175,7 +186,7 @@ def ask_gemini(prompt: str):
 
     total_tool_calls = 0
 
-    for step in range(MAX_STEPS):
+    for _ in range(MAX_STEPS):
         response = client.models.generate_content(
             model=MODEL,
             contents=contents,
@@ -208,18 +219,19 @@ def ask_gemini(prompt: str):
             print("Arguments:", dict(call.args or {}))
 
             try:
+                if call.name not in TOOLS or call.name not in ARG_MODELS:
+                    raise ValueError(f"Unknown tool: {call.name}")
+
                 args_model = ARG_MODELS[call.name].model_validate(dict(call.args or {}))
 
                 function = TOOLS[call.name]
 
                 if call.name == "add_grade":
-                    # Check whether the student exists before requesting confirmation
                     if args_model.student not in students:
                         raise ValueError(
                             f"Student '{args_model.student}' does not exist."
                         )
 
-                    # Require human approval before modifying data
                     print("\n========== CONFIRMATION REQUIRED ==========")
 
                     print(
@@ -294,7 +306,7 @@ def ask_gemini(prompt: str):
 
 
 # =========================
-# TESTS
+# MAIN
 # =========================
 
 if __name__ == "__main__":
